@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>St_Unified — Pure JSON ERP v9 (Products & Prixod)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg: #09021a; --card: #14082e; --primary: #7b2cbf;
+            --accent: #9d4edd; --success: #00f5d4; --warning: #fee440; 
+            --danger: #ff0054; --text: #ffffff; --muted: #b1a7c1; 
+            --border: rgba(157, 78, 221, 0.4);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        /* HEADER */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(135deg, #240046, #5a189a); padding: 25px; border-radius: 20px;
+            border: 2px solid var(--primary); margin-bottom: 30px; box-shadow: 0 10px 30px rgba(123, 44, 191, 0.3);
+            flex-wrap: wrap; gap: 15px;
+        }
+        .logo-text { font-family: 'Orbitron', sans-serif; font-size: 1.8rem; font-weight: 800; color: #fff; text-shadow: 0 0 15px var(--accent); }
+        
+        .nav-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        
+        .nav-btn {
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            color: white; padding: 10px 18px; border-radius: 12px; cursor: pointer; font-weight: 600; transition: 0.3s;
+            font-size: 0.9rem;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+        .nav-btn.active { background: var(--primary); box-shadow: 0 0 15px var(--primary); border-color: var(--accent); }
+
+        /* WIDGETS */
+        .balance-widget {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px;
+        }
+        .b-box {
+            background: rgba(123, 44, 191, 0.15); border: 1px solid var(--border);
+            padding: 15px 20px; border-radius: 15px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .b-box i { font-size: 1.5rem; opacity: 0.8; }
+        .b-box.cash { border-color: var(--success); }
+        .b-box.card { border-color: #00b4d8; }
+        .b-box.debts-tot { border-color: var(--warning); }
+        .b-box.stock-tot { border-color: var(--accent); }
+
+        /* TOOLS AREA */
+        .tools-area {
+            background: rgba(255,255,255,0.02); padding: 15px; border-radius: 15px; border: 1px dashed var(--border); margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+
+        /* MAIN PANELS */
+        .panel { background: var(--card); padding: 25px; border-radius: 25px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .search-inp { width: 100%; padding: 15px; background: #000; border: 1px solid var(--primary); color: white; border-radius: 12px; margin-bottom: 15px; outline: none; }
+        .search-inp:focus { border-color: var(--accent); box-shadow: 0 0 10px rgba(157, 78, 221, 0.3); }
+        
+        /* GRID & LISTS */
+        .main-grid { display: grid; grid-template-columns: 1fr 400px; gap: 25px; }
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        .p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; }
+        .p-card { background: rgba(123, 44, 191, 0.1); padding: 15px; border-radius: 18px; border: 1px solid var(--border); text-align: center; cursor: pointer; position: relative; transition: 0.2s; }
+        .p-card:hover { transform: translateY(-3px); border-color: var(--accent); background: rgba(123, 44, 191, 0.2); }
+        .qty-tag { position: absolute; top: 8px; right: 8px; background: var(--primary); font-size: 0.7rem; padding: 2px 7px; border-radius: 5px; }
+        .qty-zero { opacity: 0.4; filter: grayscale(1); pointer-events: none; }
+
+        /* TABLES */
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--accent); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+        tr:hover { background: rgba(255,255,255,0.02); }
+
+        /* CART */
+        .cart-list { min-height: 100px; max-height: 300px; overflow-y: auto; margin: 15px 0; border-bottom: 1px solid var(--border); }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed var(--border); }
+        .checkout-btn { width: 100%; padding: 18px; background: var(--success); border: none; border-radius: 15px; color: #000; font-weight: 900; font-size: 1.1rem; cursor: pointer; transition: 0.2s; }
+        .checkout-btn:hover { filter: brightness(1.1); transform: scale(1.02); }
+
+        /* STOCK PAGE SPECIFIC */
+        .stock-actions { display: flex; gap: 10px; margin-bottom: 15px; }
+        .action-btn { padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; font-size: 0.8rem; color: #fff; }
+        .btn-edit { background: var(--accent); }
+        .btn-add-stock { background: var(--success); color: #000; }
+        .btn-del { background: var(--danger); }
+
+        /* DEBT & HISTORY */
+        .debt-card { background: #1a0b3c; border: 1px solid var(--primary); padding: 20px; border-radius: 20px; margin-bottom: 15px; display: grid; grid-template-columns: 1fr 180px; gap: 20px; }
+        .debt-pay-area { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 15px; border: 1px solid var(--border); }
+        .mini-pay-inp { width: 100%; padding: 8px; background: #000; border: 1px solid var(--accent); color: #fff; border-radius: 8px; margin-bottom: 8px; text-align: center; }
+        
+        .tag { padding: 3px 8px; border-radius: 5px; font-size: 0.75rem; font-weight: 700; }
+        .tag-in { background: rgba(0, 245, 212, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .tag-out { background: rgba(255, 0, 84, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+
+        /* MODAL & ALERTS */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(5px); }
+        .modal.active { display: flex; }
+        .modal-panel { background: var(--card); padding: 30px; border-radius: 25px; border: 1px solid var(--border); width: 100%; max-width: 400px; animation: fadeIn 0.3s; }
+        
+        .big-alert { color: var(--danger); font-size: 1.2rem; font-weight: 900; text-align: center; margin: 10px 0; display: none; text-shadow: 0 0 10px var(--danger); }
+        
+        .section { display: none; animation: fadeIn 0.3s; }
+        .active-section { display: block; }
+
+        /* TOAST NOTIFICATIONS */
+        #toastContainer { position: fixed; bottom: 20px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 10px; }
+        .toast {
+            padding: 12px 20px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            font-size: 0.9rem; font-weight: 600; min-width: 250px; animation: fadeIn 0.3s, fadeOut 0.3s 2.7s forwards;
+        }
+        .toast.success { background: var(--success); color: #000; }
+        .toast.error { background: var(--danger); color: #fff; }
+        .toast.info { background: var(--primary); color: #fff; }
+
+        /* PRIXOD SPECIFICS */
+        .dropdown-item {
+            padding: 10px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; transition: 0.2s;
+        }
+        .dropdown-item:hover { background: rgba(123, 44, 191, 0.2); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(10px); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <div class="logo-text">ST_UNIFIED <span style="font-size:1rem; opacity:0.7;">v9</span></div>
+            <p style="font-size: 0.75rem; color: var(--muted); margin-top: 5px;">PRODUCTS, PRIXOD & ERP SYSTEM</p>
+        </div>
+        <div class="nav-group">
+            <button class="nav-btn active" onclick="tab('pos', this)">KASSA (Sotuv)</button>
+            <button class="nav-btn" onclick="tab('products', this)">MAHSULOTLAR</button>
+            <button class="nav-btn" id="nav-prixod" onclick="tab('prixod', this)">PRIXOD (Kirim)</button>
+            <button class="nav-btn" onclick="tab('debts', this)">QARZLAR</button>
+            <button class="nav-btn" onclick="tab('stats', this)">STATISTIKA</button>
+        </div>
+    </div>
+
+    <div class="balance-widget">
+        <div class="b-box cash">
+            <div>
+                <p style="font-size: 0.75rem; color: var(--muted);">NAQD KASSA</p>
+                <h3 id="totalCash" style="color: var(--success);">0 so'm</h3>
+            </div>
+            <i class="fa-solid fa-money-bill-wave" style="color: var(--success);"></i>
+        </div>
+        <div class="b-box card">
+            <div>
+                <p style="font-size: 0.75rem; color: var(--muted);">KARTA KASSA</p>
+                <h3 id="totalCard" style="color: #00b4d8;">0 so'm</h3>
+            </div>
+            <i class="fa-solid fa-credit-card" style="color: #00b4d8;"></i>
+        </div>
+        <div class="b-box debts-tot">
+            <div>
+                <p style="font-size: 0.75rem; color: var(--muted);">BOZORDAGI QARZLAR</p>
+                <h3 id="dashDebts" style="color: var(--warning);">0 so'm</h3>
+            </div>
+            <i class="fa-solid fa-hand-holding-dollar" style="color: var(--warning);"></i>
+        </div>
+        <div class="b-box stock-tot">
+            <div>
+                <p style="font-size: 0.75rem; color: var(--muted);">OMBOR QIYMATI</p>
+                <h3 id="dashStockValue" style="color: var(--accent);">0 so'm</h3>
+            </div>
+            <i class="fa-solid fa-boxes-stacked" style="color: var(--accent);"></i>
+        </div>
+    </div>
+
+    <div class="tools-area">
+        <span style="color: var(--muted); font-size: 0.85rem;"><i class="fa-solid fa-database" style="color: var(--success)"></i> JSON LocalStorage Ma'lumotlar Bazasi Faol</span>
+        <div style="display:flex; gap:10px;">
+            <button class="nav-btn" style="background:#240046; border:none;" onclick="copyRawJSON()"><i class="fa-solid fa-copy"></i> Nusxalash</button>
+            <button class="nav-btn" style="background:#ff00541a; border-color:var(--danger);" onclick="clearAllData()"><i class="fa-solid fa-trash"></i> Tozalash</button>
+        </div>
+    </div>
+
+    <!-- === 1. POS PAGE === -->
+    <div id="pos" class="section active-section">
+        <div class="main-grid">
+            <div class="panel">
+                <input type="text" class="search-inp" placeholder="Mahsulot qidirish..." oninput="renderPOS()">
+                <div id="posGrid" class="p-grid"></div>
+            </div>
+            <div class="panel">
+                <h3 style="color:var(--accent); margin-bottom:15px;">SAVATCHA</h3>
+                <div id="cartList" class="cart-list"></div>
+                
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px;">
+                    <button class="nav-btn active" id="m-cash" onclick="setM('cash')">NAQD</button>
+                    <button class="nav-btn" id="m-card" onclick="setM('card')">KARTA</button>
+                </div>
+                <button class="nav-btn" id="m-debt" style="width:100%; margin-bottom:15px; border-color:var(--warning);" onclick="setM('debt')">QARZGA BERISH</button>
+                
+                <div id="cardArea" style="display:none;">
+                    <input type="number" id="cardInput" class="search-inp" placeholder="Kartada necha pul?">
+                </div>
+                <div id="debtArea" style="display:none;">
+                    <input type="text" id="dName" class="search-inp" placeholder="Mijoz ismi">
+                    <input type="text" id="dAddr" class="search-inp" placeholder="Manzil">
+                    <input type="text" id="dPhone" class="search-inp" placeholder="Telefon">
+                </div>
+
+                <div id="bigErr" class="big-alert">PUL TO'G'RI KIRITILMAGAN!</div>
+
+                <div style="border-top:2px solid var(--primary); padding-top:15px;">
+                    <div style="display:flex; justify-content:space-between; font-size:1.8rem; font-weight:900;">
+                        <span>JAMI:</span> <span id="totalTxt" style="color:var(--success);">0 so'm</span>
+                    </div>
+                    <button class="checkout-btn" onclick="completeSale()">SOTUVNI YAKUNLASH</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === 2. PRODUCTS PAGE === -->
+    <div id="products" class="section">
+        <div class="panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2><i class="fa-solid fa-box-open" style="color:var(--accent)"></i> MAHSULOTLAR RO'YXATI</h2>
+                <button class="nav-btn active" onclick="openProdModal('add')">+ YANGI MAHSULOT</button>
+            </div>
+            
+            <input type="text" class="search-inp" id="prodSearch" placeholder="Mahsulot nomi yoki shtrix kod bo'yicha qidirish..." oninput="renderProductsPage()">
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nomi</th>
+                            <th>Shtrix kod</th>
+                            <th>Narxi</th>
+                            <th>Omborda</th>
+                            <th>Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTable">
+                        <!-- Mahsulotlar shu yerga yuklanadi -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- === 3. PRIXOD PAGE (YANGI OYNA) === -->
+    <div id="prixod" class="section">
+        <div class="main-grid" style="grid-template-columns: 1fr 450px;">
+            <!-- Kirim qilish paneli -->
+            <div class="panel">
+                <h2 style="color: var(--success); margin-bottom: 20px;"><i class="fa-solid fa-truck-ramp-box"></i> Yangi Kirim (Prixod) Kiriting</h2>
+                
+                <label style="font-size:0.85rem; color:var(--muted); margin-bottom: 5px; display:block;">Mahsulotni toping</label>
+                <input type="text" id="prixodSearchInput" class="search-inp" placeholder="Mahsulot nomi yoki shtrix kodini kiriting..." oninput="filterPrixodProducts()">
+                
+                <!-- Mahsulot qidiruv natijalari dropdown -->
+                <div id="prixodDropdown" style="background: #000; max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 20px; display: none;">
+                    <!-- JS yordamida to'ldiriladi -->
+                </div>
+                
+                <!-- Tanlangan mahsulot kartasi -->
+                <div id="selectedProductCard" style="background: rgba(123, 44, 191, 0.15); border: 1px solid var(--primary); padding: 18px; border-radius: 15px; margin-bottom: 20px; display: none;">
+                    <span style="font-size:0.75rem; color:var(--accent); font-weight:800; tracking-wide:1px;">TANLANGAN MAHSULOT:</span>
+                    <h3 id="selectedProdName" style="color:#fff; margin-top:5px; font-size: 1.3rem;">-</h3>
+                    <p style="font-size:0.85rem; color:var(--muted); margin-top:5px;">
+                        Shtrix kod: <span id="selectedProdCode" style="font-family:monospace; background:#000; padding:2px 6px; border-radius:4px;">-</span> 
+                        | Hozirda omborda: <b id="selectedProdQty" style="color:var(--success);">-</b> ta bor
+                    </p>
+                </div>
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px; margin-bottom: 20px;">
+                    <div>
+                        <label style="font-size:0.85rem; color:var(--muted); margin-bottom: 5px; display:block;">Qabul qilinadigan miqdor</label>
+                        <input type="number" id="prixodQtyInp" class="search-inp" placeholder="Masalan: 50" min="1">
+                    </div>
+                    <div>
+                        <label style="font-size:0.85rem; color:var(--muted); margin-bottom: 5px; display:block;">Yetkazib beruvchi (Ta'minotchi)</label>
+                        <input type="text" id="prixodSupplierInp" class="search-inp" placeholder="Masalan: Sirdaryo Invest LLC">
+                    </div>
+                </div>
+
+                <button class="checkout-btn" onclick="submitPrixodTabForm()" style="background: var(--success); color: #000; font-weight: 900;">OMBORGA QO'SHISH (KIRIM QILISH)</button>
+            </div>
+            
+            <!-- Oxirgi kirimlar tarixi -->
+            <div class="panel">
+                <h3 style="color: var(--accent); margin-bottom: 15px;"><i class="fa-solid fa-clock-rotate-left"></i> Oxirgi Kirimlar Tarixi</h3>
+                <div id="prixodHistoryList" style="max-height: 450px; overflow-y: auto; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 12px;">
+                    <!-- JS orqali yuklanadi -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === 4. DEBTS PAGE === -->
+    <div id="debts" class="section">
+        <div class="panel">
+            <h2 style="margin-bottom:20px; color:var(--warning)">QARZDORLAR</h2>
+            <div id="debtList"></div>
+        </div>
+    </div>
+
+    <!-- === 5. STATS PAGE === -->
+    <div id="stats" class="section">
+        <div class="main-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="panel">
+                <h2 style="color: var(--success); margin-bottom: 20px;">Moliyaviy Hisobot</h2>
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <div class="b-box" style="background: rgba(0,0,0,0.2); border-color: gray;">
+                        <span>Umumiy Tushum:</span>
+                        <b id="statTotalSales" style="color: var(--success); font-size: 1.2rem;">0 so'm</b>
+                    </div>
+                    <div class="b-box" style="background: rgba(0,0,0,0.2); border-color: gray;">
+                        <span>Qarzlar:</span>
+                        <b id="statTotalDebts" style="color: var(--warning); font-size: 1.2rem;">0 so'm</b>
+                    </div>
+                    <div class="b-box" style="background: rgba(0,0,0,0.2); border-color: gray;">
+                        <span>Ombor Qiymati:</span>
+                        <b id="statStockValue" style="color: var(--accent); font-size: 1.2rem;">0 so'm</b>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <h2 style="color: var(--accent); margin-bottom: 20px;">Mahsulot Harakatlari (Tarixi)</h2>
+                <div id="flowLog" style="max-height: 350px; overflow-y: auto; background: #000; border-radius: 12px; padding: 10px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: ADD/EDIT PRODUCT -->
+<div class="modal" id="prodModal">
+    <div class="modal-panel">
+        <h3 id="modalTitle" style="margin-bottom:20px;">Mahsulot</h3>
+        <input type="hidden" id="editCode"> <!-- Tahrir uchun kod saqlaydi -->
+        
+        <label style="font-size:0.8rem; color:var(--muted);">Nomi</label>
+        <input type="text" id="inN" class="search-inp" placeholder="Masalan: Cola 1.5L">
+        
+        <label style="font-size:0.8rem; color:var(--muted);">Shtrix kod</label>
+        <input type="text" id="inC" class="search-inp" placeholder="Masalan: 478001">
+        
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div>
+                <label style="font-size:0.8rem; color:var(--muted);">Narxi</label>
+                <input type="number" id="inP" class="search-inp" placeholder="Narx">
+            </div>
+            <div>
+                <label style="font-size:0.8rem; color:var(--muted);">Boshlang'ich soni</label>
+                <input type="number" id="inQ" class="search-inp" placeholder="Soni">
+            </div>
+        </div>
+
+        <button class="checkout-btn" onclick="saveProduct()" style="margin-top:20px;">SAQLASH</button>
+        <button class="nav-btn" style="width:100%; margin-top:10px;" onclick="closeProdModal()">BEKOR QILISH</button>
+    </div>
+</div>
+
+<!-- CUSTOM CONFIRMATION DIALOG -->
+<div class="modal" id="confirmModal">
+    <div class="modal-panel" style="text-align: center;">
+        <h3 id="confirmTitle" style="color:var(--warning); margin-bottom:15px;">Tasdiqlash</h3>
+        <p id="confirmText" style="color:var(--text); margin-bottom:20px; font-size:0.95rem;"></p>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <button class="nav-btn" id="confirmCancelBtn" style="background: rgba(255,255,255,0.05);">YO'Q</button>
+            <button class="checkout-btn" id="confirmOkBtn" style="padding: 10px; font-size:1rem;">HA</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOASTS CONTAINER -->
+<div id="toastContainer"></div>
+
+<script>
+    // --- DATA STRUCTURE ---
+    let DATA = {
+        products: [], // { name, code, price, qty, history: [] }
+        debts: [],
+        balance: { cash: 0, card: 0 },
+        logs: []
+    };
+
+    let cart = [], mode = 'cash';
+    let activeConfirmCallback = null;
+    let currentlySelectedPrixodProductCode = null;
+
+    // --- CUSTOM DIALOGS & ALERTS (NO ALERT/CONFIRM USE) ---
+    function showToast(message, type = 'info') {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = `toast ${type}`;
+        toast.innerHTML = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    function askConfirmation(message, title, callback) {
+        document.getElementById("confirmTitle").innerText = title || "Tasdiqlash";
+        document.getElementById("confirmText").innerText = message;
+        const modal = document.getElementById("confirmModal");
+        modal.classList.add("active");
+        
+        activeConfirmCallback = callback;
+    }
+
+    document.getElementById("confirmOkBtn").onclick = function() {
+        document.getElementById("confirmModal").classList.remove("active");
+        if (activeConfirmCallback) activeConfirmCallback(true);
+    };
+
+    document.getElementById("confirmCancelBtn").onclick = function() {
+        document.getElementById("confirmModal").classList.remove("active");
+        if (activeConfirmCallback) activeConfirmCallback(false);
+    };
+
+    // --- CORE SYSTEM LOAD & SAVE ---
+    function initSystem() {
+        const stored = localStorage.getItem("ST_UNIFIED_V9");
+        if (stored) {
+            try { DATA = JSON.parse(stored); } catch(e) { console.error("Data corrupted"); }
+        }
+        if (!DATA.products) DATA.products = [];
+        if (!DATA.debts) DATA.debts = [];
+        if (!DATA.balance) DATA.balance = { cash: 0, card: 0 };
+        if (!DATA.logs) DATA.logs = [];
+
+        DATA.products.forEach(p => { if(!p.history) p.history = []; });
+        updateUI();
+    }
+
+    function saveData() {
+        localStorage.setItem("ST_UNIFIED_V9", JSON.stringify(DATA));
+        updateUI();
+    }
+
+    function updateUI() {
+        renderPOS();
+        renderProductsPage();
+        renderDebts();
+        renderStats();
+        renderPrixodHistory();
+        
+        document.getElementById("totalCash").innerText = DATA.balance.cash.toLocaleString() + " so'm";
+        document.getElementById("totalCard").innerText = DATA.balance.card.toLocaleString() + " so'm";
+        document.getElementById("dashDebts").innerText = DATA.debts.reduce((a,b)=>a+b.amt, 0).toLocaleString() + " so'm";
+        document.getElementById("dashStockValue").innerText = DATA.products.reduce((a,b)=>a+(b.price*b.qty), 0).toLocaleString() + " so'm";
+    }
+
+    function tab(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+        document.getElementById(id).classList.add('active-section');
+        document.querySelectorAll('.nav-group .nav-btn').forEach(b => b.classList.remove('active'));
+        if (btn) {
+            btn.classList.add('active');
+        } else {
+            // Find appropriate button inside header if triggered programmatically
+            const navButtons = document.querySelectorAll('.nav-group .nav-btn');
+            navButtons.forEach(b => {
+                if (b.getAttribute('onclick').includes(id)) {
+                    b.classList.add('active');
+                }
+            });
+        }
+
+        // Reset inputs on Prixod tab if switching
+        if (id === 'prixod' && !currentlySelectedPrixodProductCode) {
+            resetPrixodInputs();
+        }
+    }
+
+    // --- PRODUCTS PAGE LOGIC ---
+    function renderProductsPage() {
+        const tbody = document.getElementById("productsTable");
+        const search = document.getElementById("prodSearch").value.toLowerCase();
+        tbody.innerHTML = "";
+
+        let filtered = DATA.products.filter(p => 
+            p.name.toLowerCase().includes(search) || p.code.includes(search)
+        );
+
+        if(filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--muted);">Mahsulot topilmadi</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(p => {
+            let row = `
+                <tr>
+                    <td><b>${p.name}</b></td>
+                    <td><span style="font-family:monospace; background:#333; padding:2px 5px; border-radius:4px;">${p.code}</span></td>
+                    <td style="color:var(--success)">${p.price.toLocaleString()} so'm</td>
+                    <td style="font-weight:bold; color:${p.qty < 5 ? 'var(--danger)' : 'white'}">${p.qty} ta</td>
+                    <td>
+                        <div class="stock-actions">
+                            <button class="action-btn btn-add-stock" onclick="openPrixod('${p.code}')" title="Kirim (Prixod) qilish"><i class="fa-solid fa-plus"></i></button>
+                            <button class="action-btn btn-edit" onclick="openProdModal('edit', '${p.code}')" title="Tahrirlash"><i class="fa-solid fa-pen"></i></button>
+                            <button class="action-btn btn-del" onclick="deleteProduct('${p.code}')" title="O'chirish"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function openProdModal(type, code = null) {
+        const modal = document.getElementById("prodModal");
+        const title = document.getElementById("modalTitle");
+        const inN = document.getElementById("inN");
+        const inC = document.getElementById("inC");
+        const inP = document.getElementById("inP");
+        const inQ = document.getElementById("inQ");
+        const editCode = document.getElementById("editCode");
+
+        modal.classList.add("active");
+
+        if (type === 'edit' && code) {
+            let p = DATA.products.find(x => x.code === code);
+            title.innerText = "MAHSULOTNI TAHRIRLASH";
+            inN.value = p.name;
+            inC.value = p.code;
+            inP.value = p.price;
+            inQ.value = p.qty;
+            inC.disabled = true;
+            editCode.value = code;
+        } else {
+            title.innerText = "YANGI MAHSULOT";
+            inN.value = "";
+            inC.value = "";
+            inP.value = "";
+            inQ.value = "";
+            inC.disabled = false;
+            editCode.value = "";
+        }
+    }
+
+    function saveProduct() {
+        const name = document.getElementById("inN").value;
+        const code = document.getElementById("inC").value;
+        const price = parseFloat(document.getElementById("inP").value);
+        const qty = parseInt(document.getElementById("inQ").value);
+        const editCode = document.getElementById("editCode").value;
+
+        if (!name || !code || isNaN(price) || isNaN(qty)) {
+            showToast("Barcha maydonlarni to'ldiring!", "error");
+            return;
+        }
+
+        if (editCode) {
+            let p = DATA.products.find(x => x.code === editCode);
+            if(p) {
+                p.name = name;
+                p.price = price;
+                if(p.qty !== qty) {
+                    let diff = qty - p.qty;
+                    let type = diff > 0 ? 'in' : 'out';
+                    addHistory(p.code, type, Math.abs(diff), "Tahrir");
+                    p.qty = qty;
+                }
+            }
+            showToast("Mahsulot yangilandi!", "success");
+        } else {
+            if (DATA.products.find(x => x.code === code)) {
+                showToast("Bu kod allaqachon mavjud!", "error");
+                return;
+            }
+            let newProd = { name, code, price, qty, history: [] };
+            DATA.products.push(newProd);
+            addHistory(newProd.code, 'in', qty, "Boshlang'ich");
+            showToast("Mahsulot qo'shildi!", "success");
+        }
+
+        closeProdModal();
+        saveData();
+    }
+
+    function closeProdModal() {
+        document.getElementById("prodModal").classList.remove("active");
+    }
+
+    function deleteProduct(code) {
+        askConfirmation("Mahsulotni butunlay o'chirmoqchimisiz?", "O'chirishni tasdiqlash", (confirmed) => {
+            if (confirmed) {
+                DATA.products = DATA.products.filter(p => p.code !== code);
+                saveData();
+                showToast("Mahsulot o'chirildi!", "success");
+            }
+        });
+    }
+
+    // --- PRIXOD SYSTEM (YANGI OYNA LOGIKASI) ---
+    function openPrixod(code) {
+        // Switch view to Prixod tab
+        tab('prixod');
+        selectPrixodProduct(code);
+    }
+
+    function filterPrixodProducts() {
+        const query = document.getElementById("prixodSearchInput").value.toLowerCase();
+        const dropdown = document.getElementById("prixodDropdown");
+        dropdown.innerHTML = "";
+
+        if (!query) {
+            dropdown.style.display = "none";
+            return;
+        }
+
+        let filtered = DATA.products.filter(p => 
+            p.name.toLowerCase().includes(query) || p.code.includes(query)
+        );
+
+        if (filtered.length === 0) {
+            dropdown.innerHTML = `<div class="dropdown-item" style="color:var(--muted); text-align:center;">Bunday mahsulot topilmadi</div>`;
+        } else {
+            filtered.forEach(p => {
+                dropdown.innerHTML += `
+                    <div class="dropdown-item" onclick="selectPrixodProduct('${p.code}')">
+                        <b>${p.name}</b> <small style="color:var(--accent); font-family:monospace; margin-left: 10px;">[${p.code}]</small>
+                    </div>`;
+            });
+        }
+        dropdown.style.display = "block";
+    }
+
+    function selectPrixodProduct(code) {
+        let p = DATA.products.find(x => x.code === code);
+        if (!p) return;
+
+        currentlySelectedPrixodProductCode = code;
+        
+        document.getElementById("selectedProdName").innerText = p.name;
+        document.getElementById("selectedProdCode").innerText = p.code;
+        document.getElementById("selectedProdQty").innerText = p.qty;
+        
+        document.getElementById("selectedProductCard").style.display = "block";
+        document.getElementById("prixodDropdown").style.display = "none";
+        document.getElementById("prixodSearchInput").value = "";
+        
+        document.getElementById("prixodQtyInp").focus();
+    }
+
+    function resetPrixodInputs() {
+        currentlySelectedPrixodProductCode = null;
+        document.getElementById("selectedProductCard").style.display = "none";
+        document.getElementById("prixodQtyInp").value = "";
+        document.getElementById("prixodSupplierInp").value = "";
+        document.getElementById("prixodSearchInput").value = "";
+    }
+
+    function submitPrixodTabForm() {
+        if (!currentlySelectedPrixodProductCode) {
+            showToast("Kirim qilish uchun avval mahsulot tanlang!", "error");
+            return;
+        }
+
+        const qty = parseInt(document.getElementById("prixodQtyInp").value);
+        const supplier = document.getElementById("prixodSupplierInp").value.trim() || "Noma'lum Yetkazib beruvchi";
+
+        if (!qty || qty <= 0) {
+            showToast("To'g'ri miqdor kiritilmagan!", "error");
+            return;
+        }
+
+        let p = DATA.products.find(x => x.code === currentlySelectedPrixodProductCode);
+        if (p) {
+            p.qty += qty;
+            const descStr = `Prixod (Kirim) — Yetkazib beruvchi: ${supplier}`;
+            addHistory(p.code, 'in', qty, descStr);
+            saveData();
+            
+            showToast(`${p.name} mahsulotidan ${qty} ta omborga muvaffaqiyatli qo'shildi!`, "success");
+            resetPrixodInputs();
+        }
+    }
+
+    function renderPrixodHistory() {
+        const container = document.getElementById("prixodHistoryList");
+        container.innerHTML = "";
+
+        // Collect all inbound history items across all products
+        let inbounds = [];
+        DATA.products.forEach(p => {
+            if (p.history) {
+                p.history.forEach(h => {
+                    if (h.type === 'in') {
+                        inbounds.push({ ...h, pname: p.name });
+                    }
+                });
+            }
+        });
+
+        // Sort descending (newest first)
+        inbounds.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        if (inbounds.length === 0) {
+            container.innerHTML = `<p style="color:var(--muted); text-align:center; padding:15px;">Kirim tarixi hali mavjud emas.</p>`;
+            return;
+        }
+
+        inbounds.forEach(h => {
+            container.innerHTML += `
+                <div class="history-item" style="border-left: 3px solid var(--success); padding-left: 10px; margin-bottom: 8px; background: rgba(0,245,212,0.03);">
+                    <div>
+                        <b style="color:var(--success)">+${h.qty} ta</b> ${h.pname} <br>
+                        <small style="color:var(--muted); font-size:0.75rem;">${h.desc} — ${h.date}</small>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function addHistory(code, type, qty, desc) {
+        let p = DATA.products.find(x => x.code === code);
+        if (!p) return;
+        if (!p.history) p.history = [];
+        p.history.push({
+            date: new Date().toLocaleString(),
+            type: type,
+            qty: qty,
+            desc: desc
+        });
+    }
+
+    // --- POS LOGIC ---
+    function renderPOS() {
+        const grid = document.getElementById("posGrid");
+        const q = document.querySelector("#pos .search-inp").value.toLowerCase();
+        grid.innerHTML = "";
+        DATA.products.filter(p => p.name.toLowerCase().includes(q) || p.code.includes(q)).forEach(p => {
+            let opacity = p.qty <= 0 ? '0.4' : '1';
+            let pointer = p.qty <= 0 ? 'none' : 'pointer';
+            let grey = p.qty <= 0 ? 'grayscale(1)' : 'none';
+            
+            grid.innerHTML += `
+                <div class="p-card" onclick="toCart('${p.code}')" style="opacity:${opacity}; pointer-events:${pointer}; filter:${grey}">
+                    <div class="qty-tag">${p.qty}</div>
+                    <b>${p.name}</b><br>
+                    <span style="color:var(--success)">${p.price.toLocaleString()} so'm</span>
+                </div>`;
+        });
+    }
+
+    function toCart(code) {
+        let p = DATA.products.find(x => x.code === code);
+        let inCart = cart.filter(x => x.code === code).length;
+        if(p.qty <= inCart) {
+            showToast("Omborda mahsulot yetarli emas!", "error");
+            return;
+        }
+        cart.push({...p}); 
+        renderCart();
+    }
+
+    function renderCart() {
+        const list = document.getElementById("cartList"); list.innerHTML = "";
+        let total = 0;
+        cart.forEach((it, i) => { 
+            total += it.price; 
+            list.innerHTML += `<div class="cart-item"><span>${it.name}</span><b>${it.price.toLocaleString()} so'm <i class="fa-solid fa-xmark" onclick="cart.splice(${i},1);renderCart()" style="color:var(--danger); cursor:pointer; margin-left: 8px;"></i></b></div>`; 
+        });
+        document.getElementById("totalTxt").innerText = total.toLocaleString() + " so'm";
+    }
+
+    function setM(m) {
+        mode = m;
+        document.querySelectorAll('#m-cash, #m-card, #m-debt').forEach(b => b.classList.remove('active'));
+        document.getElementById('m-'+m).classList.add('active');
+        document.getElementById("cardArea").style.display = (m==='card'?'block':'none');
+        document.getElementById("debtArea").style.display = (m==='debt'?'block':'none');
+        document.getElementById("bigErr").style.display = 'none';
+    }
+
+    function completeSale() {
+        if(!cart.length) {
+            showToast("Savatcha bo'sh!", "error");
+            return;
+        }
+        let total = cart.reduce((a,b)=>a+b.price, 0);
+        if(mode === 'card' && (!document.getElementById("cardInput").value || document.getElementById("cardInput").value <= 0)) {
+            document.getElementById("bigErr").style.display = 'block'; return;
+        }
+        const dPhone = document.getElementById("dPhone").value;
+        const dName = document.getElementById("dName").value;
+        const dAddr = document.getElementById("dAddr").value;
+        if(mode === 'debt' && (!dName || !dAddr || !dPhone)) {
+            showToast("Mijoz ma'lumotlarini to'liq kiriting!", "error");
+            return;
+        }
+        let itemNames = cart.map(x => x.name).join(", ");
+
+        cart.forEach(c => {
+            let p = DATA.products.find(x => x.code === c.code);
+            if(p) {
+                p.qty--;
+                addHistory(p.code, 'out', 1, "Sotuv (Kassa)");
+            }
+        });
+
+        let nowStr = new Date().toLocaleString();
+        if(mode === 'debt') {
+            let existing = DATA.debts.find(x => x.phone === dPhone);
+            if(existing) { existing.amt += total; existing.lastDate = new Date().toLocaleDateString(); }
+            else { DATA.debts.push({ name: dName, addr: dAddr, phone: dPhone, amt: total, lastDate: new Date().toLocaleDateString() }); }
+            DATA.logs.push({ type: 'QARZ', desc: `${dName} qarzga oldi: ${itemNames}`, amt: total, date: nowStr });
+        } else {
+            DATA.balance[mode] += total;
+            DATA.logs.push({ type: 'SAVDO', desc: `Sotildi (${mode.toUpperCase()}): ${itemNames}`, amt: total, date: nowStr });
+        }
+
+        cart = [];
+        ["cardInput", "dName", "dAddr", "dPhone"].forEach(id => document.getElementById(id).value = "");
+        renderCart();
+        showToast("Sotuv muvaffaqiyatli yakunlandi!", "success");
+        saveData();
+    }
+
+    // --- DEBTS & STATS ---
+    function renderDebts() {
+        const box = document.getElementById("debtList"); box.innerHTML = "";
+        if(DATA.debts.length === 0) {
+            box.innerHTML = `<p style="color:var(--muted); text-align:center; padding: 20px;">Faol qarzlar mavjud emas.</p>`;
+            return;
+        }
+        DATA.debts.forEach((d, i) => {
+            box.innerHTML += `
+                <div class="debt-card">
+                    <div>
+                        <b>${d.name}</b> <br>
+                        <small style="color:var(--muted)"><i class="fa-solid fa-location-dot"></i> ${d.addr}</small><br>
+                        <small style="color:var(--success)"><i class="fa-solid fa-phone"></i> ${d.phone}</small><br>
+                        <span style="font-size:1.3rem; color:var(--warning); font-weight:800;">${d.amt.toLocaleString()} so'm</span>
+                    </div>
+                    <div class="debt-pay-area">
+                        <input type="number" id="payInp_${i}" class="mini-pay-inp" placeholder="To'lov summasi">
+                        <button class="nav-btn active" style="width:100%; font-size:0.8rem;" onclick="payDebt('${d.phone}', ${i})">TO'LOV</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function payDebt(phone, idx) {
+        let amt = +document.getElementById(`payInp_${idx}`).value;
+        if(!amt || amt <= 0) {
+            showToast("To'g'ri to'lov summasini kiriting!", "error");
+            return;
+        }
+        let d = DATA.debts.find(x => x.phone === phone);
+        if(amt > d.amt) {
+            showToast("Kiritilgan summa qarz miqdoridan katta!", "error");
+            return;
+        }
+
+        askConfirmation("To'lov naqd pul shaklida qabul qilindimi? (Yo'q bosilsa karta hisoblanadi)", "To'lov turi", (isCash) => {
+            let via = isCash ? 'cash' : 'card';
+            DATA.balance[via] += amt;
+            d.amt -= amt;
+            
+            if(d.amt <= 0) {
+                DATA.debts = DATA.debts.filter(x => x.phone !== phone);
+            }
+            
+            DATA.logs.push({ type: 'TO\'LOV', desc: `${d.name} qarz to'ladi (${via.toUpperCase()})`, amt: amt, date: new Date().toLocaleString() });
+            showToast("Qarz to'lovi muvaffaqiyatli qabul qilindi!", "success");
+            saveData();
+        });
+    }
+
+    function renderStats() {
+        document.getElementById("statTotalSales").innerText = (DATA.balance.cash + DATA.balance.card).toLocaleString() + " so'm";
+        document.getElementById("statTotalDebts").innerText = DATA.debts.reduce((a,b)=>a+b.amt, 0).toLocaleString() + " so'm";
+        document.getElementById("statStockValue").innerText = DATA.products.reduce((a,b)=>a+(b.price*b.qty), 0).toLocaleString() + " so'm";
+
+        const logBox = document.getElementById("flowLog");
+        logBox.innerHTML = "";
+        
+        let allHistory = [];
+        DATA.products.forEach(p => {
+            if(p.history) {
+                p.history.forEach(h => {
+                    allHistory.push({ ...h, pname: p.name });
+                });
+            }
+        });
+
+        allHistory.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        if(allHistory.length === 0) {
+            logBox.innerHTML = `<div style="text-align:center; padding:20px; color:var(--muted);">Harakatlar tarixi bo'sh</div>`;
+            return;
+        }
+
+        allHistory.forEach(h => {
+            let icon = h.type === 'in' ? 'fa-square-plus' : 'fa-square-minus';
+            let color = h.type === 'in' ? 'var(--success)' : 'var(--danger)';
+            logBox.innerHTML += `
+                <div class="history-item">
+                    <div>
+                        <b style="color:${color}"><i class="fa-solid ${icon}"></i> [${h.type.toUpperCase()}]</b> ${h.pname} <br>
+                        <small style="color:var(--muted)">${h.desc} — ${h.date}</small>
+                    </div>
+                    <span style="font-weight:900; color:${color}">${h.type === 'in' ? '+' : '-'}${h.qty}</span>
+                </div>`;
+        });
+    }
+
+    // --- SYSTEM UTILS AND STORAGE MANAGEMENT ---
+    function copyRawJSON() {
+        const raw = JSON.stringify(DATA, null, 2);
+        
+        // Copy using iframe-safe fallback
+        const el = document.createElement('textarea');
+        el.value = raw;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+        
+        showToast("Barcha ma'lumotlar buferga nusxalandi!", "success");
+    }
+
+    function clearAllData() {
+        askConfirmation("Haqiqatan ham barcha ma'lumotlarni o'chirib yubormoqchimisiz?", "Tizimni tozalash", (confirmed) => {
+            if(confirmed) {
+                localStorage.removeItem("ST_UNIFIED_V9");
+                DATA = {
+                    products: [],
+                    debts: [],
+                    balance: { cash: 0, card: 0 },
+                    logs: []
+                };
+                saveData();
+                showToast("Tizim tozalandi va qayta yuklandi!", "success");
+            }
+        });
+    }
+
+    window.onload = function() {
+        initSystem();
+    };
+</script>
+</body>
+</html>
